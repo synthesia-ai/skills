@@ -23,13 +23,24 @@ All symbols live in `livekit.plugins.synthesia`.
 
 | Method | Notes |
 | --- | --- |
-| `await avatar.start(session, room, *, livekit_url=None, livekit_api_key=None, livekit_api_secret=None)` | Mounts the avatar into `room`, launches the worker, wires `session.output.audio`. Returns once the avatar has joined and published video. **Call before `AgentSession.start()`.** LiveKit credentials fall back to `LIVEKIT_URL` / `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET`. |
+| `await avatar.start(session, room, *, wait_for_avatar=True, livekit_url=None, livekit_api_key=None, livekit_api_secret=None)` | Mounts the avatar into `room`, launches the worker, wires `session.output.audio`. Returns once the avatar has joined and published video, or straight away with `wait_for_avatar=False` (plugin 1.9+). **Call before `AgentSession.start()`.** LiveKit credentials fall back to `LIVEKIT_URL` / `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET`. |
 | `await avatar.swap_avatar(avatar_id, *, timeout=15.0)` | Switches the rendered avatar mid-session to another id from `avatar_ids`, or back to the first id with `"default"`. Returns the now-active id. Requires a started session (untyped `SynthesiaError` otherwise); an id not in `avatar_ids` raises `type` `UNKNOWN_AVATAR`; RPC failure raises `type` `CONNECTION`. |
+| `await avatar.wait_until_ready()` | Only with `start(..., wait_for_avatar=False)` (plugin 1.9+). Returns once the avatar is up; raises `SynthesiaError` if the background launch failed. When it raises, the agent's audio is still routed to the avatar, so end or restart the session. |
 | `await avatar.aclose()` | Cooperative shutdown; closes the avatar audio sink. Called automatically when the room disconnects or the avatar leaves unexpectedly. |
 
 ## Events
 
-None. A clean room end logs `avatar session ended`; the avatar dropping mid-session logs `avatar left the room unexpectedly`. Both tear the session down automatically.
+Python only (the Node plugin exposes none). Both shut the session down automatically, so don't call `aclose()` in the handler.
+
+| Event | Fires when |
+| --- | --- |
+| `session_ended` | The room disconnected. A clean end. |
+| `error` | The avatar stopped publishing video while the room was still connected: the worker failed. Handler receives the exception. |
+
+```python
+avatar.on("session_ended", lambda: ...)
+avatar.on("error", lambda exc: ...)
+```
 
 ## Exceptions
 
@@ -75,7 +86,7 @@ For `TIMEOUT`, raise `join_timeout` before retrying — cold starts are the usua
 | --- | --- | --- |
 | `SynthesiaError: a Synthesia API key is required` | No `SYNTHESIA_API_KEY` and no `api_key=`. | Set the env var or pass `api_key=`. |
 | `SynthesiaError: LiveKit url, API key, and API secret are required` | Missing `LIVEKIT_*` at `start()`. | Set the env vars or pass them to `start()`. |
-| `type` `AUTH` | Key invalid/expired or lacking scope. | Confirm the key in the Synthesia developer console. |
+| `type` `AUTH` | Key invalid/expired or lacking scope. | Confirm the key in Synthesia Studio; it may have expired or lack the scope. |
 | `type` `FEATURE_NOT_IN_PLAN` | Workspace plan lacks Interactive Avatars. | Confirm workspace access with Synthesia support. |
 | `ValueError: avatar_ids must be a list of ids, not a single string` | `AvatarConfig(avatar_ids="<id>")` with a bare string. | Wrap it in a list: `avatar_ids=["<id>"]`. |
 | `SynthesiaError: livekit_url ... is not a ws:// or wss:// URL` | Malformed `LIVEKIT_URL` that can't be normalized to `ws(s)://`. | Use the project's `wss://` URL (`https://` is auto-normalized and fine). |
@@ -85,7 +96,7 @@ For `TIMEOUT`, raise `join_timeout` before retrying — cold starts are the usua
 | `type` `UNKNOWN_AVATAR` at `start()` | Avatar id not in the workspace gallery / not on the tier. | Use Kenji's id (the default); otherwise check access with Synthesia support. |
 | `type` `UNKNOWN_AVATAR`, `... was not in initial list of avatar_ids`, on `swap_avatar()` | Target id wasn't passed to `AvatarConfig`. | Include every swappable id (max 5) in `avatar_ids` up front; adding one requires a new session. |
 | `SynthesiaError: swap_avatar() requires a started avatar session` | `swap_avatar()` called before `start()` or during/after shutdown. | Only swap while the session is live. |
-| `type` `QUOTA_EXCEEDED` | Session quota exhausted. | Ask Synthesia support about limits. |
+| `type` `QUOTA_EXCEEDED` | Session quota exhausted. | Check credits at [billing](https://developers.synthesia.io/docs/billing) or ask Synthesia support. |
 | `type` `CONCURRENCY_LIMIT` | Every concurrent-session slot in use. | Retryable — back off and retry, or reduce concurrent sessions. |
 | `type` `TIMEOUT` | Avatar didn't join in time (cold start or network). | Raise `join_timeout`; retry; confirm the worker is reachable. |
 | Avatar never appears, **no error** | Terminal `console` run mode (local mock room), or `start()` called after `session.start()`. | Run with `dev`/`connect` and test in a real room — e.g. the LiveKit Cloud **Agent Console** (dashboard → Agents → Console; the browser tool, not the terminal mode of the same name). Attach the avatar **before** starting the session. |

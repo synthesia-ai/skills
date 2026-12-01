@@ -11,10 +11,10 @@ Use this when the user's bot is built on [Pipecat](https://docs.pipecat.ai). The
 ## Install
 
 ```bash
-uv add "pipecat-synthesia[livekit]>=1.0,<2" "pipecat-ai==1.16.*"
+uv add "pipecat-synthesia[livekit]>=1.0,<2"
 ```
 
-Pin `pipecat-ai` to a tested minor (1.14, 1.15 or 1.16); on a newer one the plugin logs a warning at startup. Environment: `SYNTHESIA_API_KEY`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, plus the bot's provider keys.
+An existing bot keeps its `pipecat-ai` version if it's 1.14 or later. For a new bot, pin a tested minor (`"pipecat-ai==1.16.*"`); on a newer one the plugin logs a warning at startup. Environment: `SYNTHESIA_API_KEY`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, plus the bot's provider keys.
 
 ## Pick the join mode
 
@@ -23,7 +23,7 @@ Pin `pipecat-ai` to a tested minor (1.14, 1.15 or 1.16); on a newer one the plug
 | LiveKit, or no transport chosen yet | **Direct**: the avatar publishes video into the users' room | `LiveKitTransportRoom(transport)` |
 | Daily or SmallWebRTC | **Relayed**: the video reaches users through the bot as Pipecat frames | `PrivateLiveKitRoom()` |
 
-A relayed join over Pipecat's LiveKit transport is unsupported.
+Relayed join is tested with Daily and SmallWebRTC only. On another transport, tell the user it's untested; over Pipecat's LiveKit transport, use a direct join.
 
 ## Direct join
 
@@ -96,7 +96,7 @@ video_out_framerate=25,
 
 ## Events
 
-Unlike the LiveKit plugin, `SynthesiaVideoService` emits events: `on_avatar_connected`, `on_avatar_ready`, `on_avatar_disconnected` (reason), `on_session_ended` (reason: `no_humans_left`, `avatar_left`, `launch_failed`, `launch_timeout`, `degraded`, or a pipeline end), `on_metrics` and `on_error` (read the `SynthesiaError` from `frame.exception`).
+Unlike the LiveKit plugin, `SynthesiaVideoService` emits events: `on_avatar_connected`, `on_avatar_ready`, `on_avatar_disconnected`, `on_session_ended` (with a reason such as `no_humans_left`), `on_metrics` and `on_error` (the `SynthesiaError` is in `frame.exception`).
 
 ## Errors
 
@@ -113,7 +113,7 @@ Every failure is a `SynthesiaError` with a `type` from `ErrorType`, the same typ
 | No avatar video (relayed join) | `video_out_enabled` not set. |
 | Stretched avatar, a CPU core pinned | Transport video isn't 512×512 at 25 fps. |
 | Bot never detects speech | VAD passed to the transport params. |
-| Avatar leaves right after another agent joins the room | Another agent (for example one auto-dispatched into every room) may be starting an avatar under the same default identity. Dispatch one agent per room, or set a unique `avatar_identity`. |
+| Avatar leaves when another agent joins the room | Two avatars share the default identity. Dispatch one agent per room, or set a unique `avatar_identity`. |
 | Call ends at almost exactly 5 minutes | Pipecat's idle timeout. |
 
 Full reference: [Pipecat plugin reference](https://developers.synthesia.io/docs/ia-pipecat-plugin-reference).

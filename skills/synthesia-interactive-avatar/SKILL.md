@@ -27,7 +27,7 @@ These shape every recommendation. State them to the user up front if they're rel
 - **No sandbox.** Unlike some competitors, there is no free sandbox avatar — every session counts against the workspace's quota (HTTP 402 `QUOTA_EXCEEDED` on cap).
 - **Hosted room needs a deployment.** The user creates it in Synthesia Studio (**Build with API → Synthesia hosts the room**), picks the avatar there and gives you its `dep_…` ID; you can't create it for them.
 
-Plugin routes only:
+Plugin routes only (LiveKit and Pipecat):
 
 - **LiveKit Agents: Python or Node.js.** `livekit-plugins-synthesia` needs Python 3.10+. `@livekit/agents-plugin-synthesia` must match the project's `@livekit/agents` version exactly (a pinned peer dependency), and is published only for 1.9.1 onwards: on an older or unpublished version, upgrade `@livekit/agents` to the nearest published plugin version, or ask the user. It uses camelCase names and milliseconds.
 - **Default avatar:** Kenji, `"7572faa9-15da-400d-8227-ef1ab8932523"`. `AvatarConfig` takes `avatar_ids`: a list of one to five Interactive Avatar ids (Studio → Avatars → `•••` → **Copy Interactive ID**; a plain Studio avatar id is rejected, and stock actor-based avatars can't be used). The first is the active avatar; the rest are precomputed so `swap_avatar()` can switch to them mid-session. Use Kenji alone unless the user names other avatars available to their workspace — inaccessible ids raise `SynthesiaError` with `type` `UNKNOWN_AVATAR` at `start()`, and a bare string instead of a list raises `ValueError`.
@@ -179,7 +179,7 @@ Keep their `await avatar.start(session, room=ctx.room)` call and its position. R
 
 ### Pathway: PIPECAT
 
-Read `references/pipecat.md` and follow it. Pick the join mode from how the user's clients connect: LiveKit → direct join; Daily or SmallWebRTC → relayed join. Both need a LiveKit project.
+Read `references/pipecat.md` and follow it. Pick the join mode from how the user's clients connect: LiveKit → direct join; Daily or SmallWebRTC → relayed join.
 
 ### Pathway: HOSTED ROOM
 
@@ -204,7 +204,7 @@ Full parameter, method, event, and exception tables plus the symptom→fix troub
 ## Step 4: Verify and wrap up
 
 1. LiveKit plugin: run `python agent.py dev` (Node: the project's dev script), then connect. Fastest path: **LiveKit Cloud Agent Console** — dashboard → the same project → Agents → Console → select the agent by its `agent_name` (`synthesia-avatar-agent` in the boilerplate) → **Start session**. Otherwise use the user's own LiveKit frontend. Hosted room: run the backend and open its frontend; there is no Agent Console. Pipecat: run the bot and join its room (for a direct join, with a bot token you minted with `kind="agent"`).
-2. Confirm the avatar joins and publishes video: within `join_timeout` (default 30 s) on the LiveKit plugin, about a second on Pipecat, within a few seconds in a hosted room.
+2. Confirm the avatar joins and publishes video: within `join_timeout` (default 30 s) on the LiveKit plugin, when `on_avatar_ready` fires on Pipecat, within a few seconds in a hosted room.
 3. Speak to the agent; confirm the avatar's lip-sync matches the reply audio.
 4. Confirm no secrets ended up client-side.
 

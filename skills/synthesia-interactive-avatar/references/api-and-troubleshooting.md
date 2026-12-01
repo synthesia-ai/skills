@@ -2,6 +2,8 @@
 
 All symbols live in `livekit.plugins.synthesia`.
 
+**Node.js** (`import * as synthesia from '@livekit/agents-plugin-synthesia'`) has the same classes and error types, with camelCase names (`avatarIds`, `joinTimeout`, `swapAvatar()`, `retryAfter`, `requestId`) and every duration in milliseconds (`joinTimeout` defaults to `30000`). `AvatarSession`'s options are an object in its second argument. A bare string for `avatarIds` raises `TypeError`, not `ValueError`. `avatar.sessionId` holds the Synthesia session id once started.
+
 ## `synthesia.AvatarSession`
 
 | Parameter | Type | Default | Description |

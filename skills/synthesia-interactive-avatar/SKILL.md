@@ -94,11 +94,11 @@ Existing hosted-room code (deploymentId / agentToken) already present?
 Existing livekit.plugins.synthesia (or @livekit/agents-plugin-synthesia) code already present?
   → DEBUG — read references/api-and-troubleshooting.md, fix in place
 
-Working LiveKit Agent, Python or Node.js (realtime OR pipeline)?
-  → ATTACH — three-line pattern, implemented inline below
-
 Python agent using another LiveKit avatar plugin (tavus / bey / hedra / heygen)?
   → SWAP — near drop-in replacement, see below
+
+Working LiveKit Agent, Python or Node.js (realtime OR pipeline)?
+  → ATTACH — three-line pattern, implemented inline below
 
 Pipecat bot (pipecat-ai), with or without pipecat_synthesia already?
   → PIPECAT — read references/pipecat.md; debug existing code there too

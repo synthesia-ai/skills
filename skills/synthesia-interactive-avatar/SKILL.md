@@ -1,11 +1,11 @@
 ---
 name: synthesia-interactive-avatar
 description: |
-  Integrate the Synthesia Interactive Avatar into a voice agent end-to-end — in a room Synthesia hosts (no LiveKit project needed) or the user's own LiveKit room. Detects the user's existing setup and attaches the avatar with the three-line pattern, or scaffolds a complete boilerplate agent if none exists. Use when: (1) adding a real-time, interactive, conversational, or lip-sync avatar to a LiveKit agent, app, or site, or switching/swapping avatars mid-session, (2) the user mentions the Synthesia avatar plugin, livekit-plugins-synthesia, synthesia.AvatarSession, the Interactive Avatar, a `dep_` deployment ID, or Synthesia hosting the room/call, (3) migrating from another avatar provider (HeyGen LiveAvatar, Tavus, Beyond Presence, Hedra) to Synthesia, (4) debugging Synthesia avatar issues — SynthesiaError (type AUTH, UNKNOWN_AVATAR, TIMEOUT, ...), avatar never joins, avatar joins but no lip-sync, (5) building any voice agent where the user wants a human face on it, even if they don't name Synthesia explicitly.
+  Integrate the Synthesia Interactive Avatar into a voice agent end-to-end — in a room Synthesia hosts (no LiveKit project needed), the user's own LiveKit room (Python or Node.js agents), or a Pipecat bot. Detects the user's existing setup and attaches the avatar with the three-line pattern, or scaffolds a complete boilerplate agent if none exists. Use when: (1) adding a real-time, interactive, conversational, or lip-sync avatar to a LiveKit agent, Pipecat bot, app, or site, or switching/swapping avatars mid-session, (2) the user mentions the Synthesia avatar plugin, livekit-plugins-synthesia, @livekit/agents-plugin-synthesia, pipecat-synthesia, synthesia.AvatarSession, SynthesiaVideoService, the Interactive Avatar, a `dep_` deployment ID, or Synthesia hosting the room/call, (3) migrating from another avatar provider (HeyGen LiveAvatar, Tavus, Beyond Presence, Hedra) to Synthesia, (4) debugging Synthesia avatar issues — SynthesiaError (type AUTH, UNKNOWN_AVATAR, TIMEOUT, ...), avatar never joins, avatar joins but no lip-sync, (5) building any voice agent where the user wants a human face on it, even if they don't name Synthesia explicitly.
 license: MIT
 metadata:
   author: synthesia
-  version: "1.7.0"
+  version: "1.8.0"
 ---
 
 # Synthesia Interactive Avatar Integration

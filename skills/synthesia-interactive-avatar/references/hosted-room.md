@@ -1,13 +1,13 @@
-# Hosted Room — Synthesia Interactive Avatar
+# Hosted Room Quickstart — Synthesia Interactive Avatar
 
-Use this when the user has **no LiveKit project** (or wants the quickest start). Synthesia hosts the room and the avatar. The user's backend starts a session; their agent and their browser join with the tokens it returns. No LiveKit project and no avatar plugin.
+Use this when the user has **no LiveKit project** (or wants the quickest start). Synthesia hosts the room and avatar; the user's backend starts a session, and their agent and browser join with the tokens it returns.
 
-The runnable version of everything below is [interactive-avatar-quickstarts/hosted-room](https://github.com/synthesia-ai/interactive-avatar-quickstarts/tree/main/hosted-room). Crib it rather than writing from scratch.
+The runnable version is [interactive-avatar-quickstarts/hosted-room](https://github.com/synthesia-ai/interactive-avatar-quickstarts/tree/main/hosted-room).
 
 ## Prerequisites — gather before writing code
 
 1. **Synthesia API key** from a workspace with Interactive Avatar access, with the `interactive_avatars:write` scope.
-2. **A deployment ID** (`dep_…`). The user creates it in Synthesia Studio, so you can't: an Interactive Avatar deployment set to **Build with API → Synthesia hosts the call**, with an avatar picked. The avatar is chosen there, not in code.
+2. **A deployment ID** (`dep_…`). The user creates it in Synthesia Studio (**Build with API → Synthesia hosts the room**) and picks the avatar there; you can't create it. Without one, use GREENFIELD instead.
 3. **OpenAI API key** with Realtime access (or keys for the providers the user prefers).
 4. **Python 3.10+.**
 
@@ -25,15 +25,16 @@ SYNTHESIA_DEPLOYMENT_ID=
 OPENAI_API_KEY=
 ```
 
-The user fills in `.env` themselves, not in chat.
+The user fills in `.env` themselves; never ask for keys in chat.
 
 ## Backend: start a session
 
 ```python
 SESSIONS_URL = "https://developers.synthesia.io/api/interactive-avatars/sessions"
+running_agents: set[asyncio.Task] = set()
 
 async with (
-    aiohttp.ClientSession() as http,
+    aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as http,
     http.post(
         SESSIONS_URL,
         json={"deploymentId": os.environ["SYNTHESIA_DEPLOYMENT_ID"]},
@@ -45,12 +46,14 @@ async with (
         raise RuntimeError(f"{body.get('code')}: {body.get('detail')} ({body.get('requestId')})")
 
 conn = body["connection"]
-asyncio.create_task(run_agent(conn["livekitUrl"], conn["agentToken"]))  # server-side only
+task = asyncio.create_task(run_agent(conn["livekitUrl"], conn["agentToken"]))
+running_agents.add(task)  # keep a reference, or the task can be garbage-collected
+task.add_done_callback(running_agents.discard)
 return {"url": conn["livekitUrl"], "token": conn["participantToken"]}  # to the browser
 ```
 
 - Send `deploymentId` alone. Adding `avatarIds`, `livekitUrl` or `livekitToken` fails with `400 validation_error`.
-- **60-second window.** Both tokens and `joinBy` expire 60 s after the session starts. Start the agent immediately; the browser must connect within a minute.
+- **60-second window.** Both tokens and `joinBy` expire 60 s after the session starts, so start the agent immediately.
 - **One agent per session.** A task in the web server is fine for a demo. In production, hand each `agentToken` to a worker (job queue).
 - `agentToken` never goes to the browser. Put the endpoint behind the app's auth: every call starts a session.
 
@@ -66,7 +69,7 @@ from livekit.agents.types import ATTRIBUTE_PUBLISH_ON_BEHALF
 from livekit.agents.voice.avatar import DataStreamAudioOutput
 from livekit.plugins import openai
 
-JOIN_TIMEOUT = 60  # seconds; joinBy is 60 s after the session starts
+JOIN_TIMEOUT = 60  # seconds; matches the session's joinBy window
 
 
 async def run_agent(livekit_url: str, agent_token: str) -> None:
@@ -85,6 +88,8 @@ async def run_agent(livekit_url: str, agent_token: str) -> None:
 
         room.on("participant_disconnected", on_left)
         room.on("disconnected", lambda *_: ended.set())  # session ended
+        if user.identity not in room.remote_participants:  # left before the avatar arrived
+            ended.set()
 
         async with utils.http_context.open():  # plugins need an HTTP session outside a worker
             session = AgentSession(llm=openai.realtime.RealtimeModel(voice="ash"))
@@ -113,7 +118,7 @@ async def run_agent(livekit_url: str, agent_token: str) -> None:
 
 
 def _is_avatar(room: rtc.Room) -> Callable[[rtc.RemoteParticipant], bool]:
-    # The avatar marks itself as publishing on behalf of this agent.
+    # The avatar publishes on behalf of this agent.
     me = room.local_participant.identity
     return lambda p: p.attributes.get(ATTRIBUTE_PUBLISH_ON_BEHALF) == me
 
@@ -147,14 +152,14 @@ Rules that aren't obvious from the code:
 
 - **Speech goes over the data stream** (`DataStreamAudioOutput` to the avatar's identity). The avatar ignores a published audio track, so a plain `AgentSession` without this joins fine but the avatar never speaks.
 - **Find the avatar by attribute.** The session response has no avatar identity. The avatar's `lk.publish_on_behalf` attribute equals the agent's identity.
-- **Outside a LiveKit worker:** wrap plugin use in `utils.http_context.open()` and pass `record=False`. There is no `JobContext`, no `agent.py dev`, and no LiveKit Cloud Agent Console: the room is in Synthesia's LiveKit project.
+- **Outside a LiveKit worker:** wrap plugin use in `utils.http_context.open()` and pass `record=False`. No `JobContext`, `agent.py dev` or Agent Console: the room is Synthesia's.
 - **No LiveKit Inference.** It bills a LiveKit project the user doesn't have here. Use each provider's own plugin and key.
-- **Always leave.** Synthesia keeps the session (and billing) running while the agent is in the room. Leave when the user's participant disconnects for any reason: `AgentSession` only closes itself on a clean leave, not on a dropped connection or crashed tab. Leave after `JOIN_TIMEOUT` if the user never arrives.
+- **Always leave.** Synthesia bills while the agent is in the room. Leave when the user disconnects for any reason (`AgentSession` only closes on a clean leave, not a crashed tab), or after `JOIN_TIMEOUT`.
 - **Pipecat can't join a hosted room yet** (`pipecat-synthesia` always creates its own session). For Pipecat, use the user's own LiveKit room instead.
 
 ## Frontend
 
-Any LiveKit client. The avatar arrives as a normal participant with an audio and a video track; attach both to one `<video>` element. The quickstart's `index.html` is a working page: it `POST`s to the backend, then `room.connect(url, token)`.
+Any LiveKit client: see the quickstart's `index.html`. The avatar arrives as a normal participant with an audio and a video track; attach both to one `<video>` element. If setup fails after `room.connect` (for example, mic denied), disconnect so the session ends.
 
 ## Call limits
 
@@ -171,7 +176,7 @@ Responses are `application/problem+json` with `code`, `detail` and `requestId` (
 | `unknown_reference` (404) | Deployment ID doesn't exist, isn't an API deployment, or is in another workspace. |
 | `feature_not_in_plan`, `quota_exceeded`, `no_credit` (402) | Plan lacks Interactive Avatars, or the workspace is out of credit. |
 | `concurrency_limit` (429) | All concurrent sessions in use. A slot can stay taken for a few minutes after a session ends: wait and retry. |
-| `deployment_disabled`, `configuration_not_published`, `configuration_invalid` | Check the deployment in Studio. |
+| `deployment_disabled`, `configuration_not_published` (409), `configuration_invalid` (422) | Check the deployment in Studio. |
 | `validation_error` (400) | Something besides `deploymentId` was sent. |
 
 ## Symptoms

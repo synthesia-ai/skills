@@ -21,12 +21,15 @@ This skill assesses what the user already has, picks ONE integration pathway, an
 
 These shape every recommendation. State them to the user up front if they're relevant:
 
-- **Access-gated.** The API key must come from a Synthesia workspace with Interactive Avatar access; other keys are rejected (`SynthesiaError`, `type` `AUTH` or `FEATURE_NOT_IN_PLAN`). If the user has no key, stop and point them to the [Synthesia developer console](https://docs.synthesia.io/reference/synthesia-api-quickstart) — nothing you build will run without it.
+- **Access-gated.** The API key must come from a Synthesia workspace with Interactive Avatar access; other keys are rejected (plugin: `SynthesiaError` `AUTH` or `FEATURE_NOT_IN_PLAN`; hosted room: `unauthenticated` or `feature_not_in_plan`). If the user has no key, stop and point them to the [Synthesia developer console](https://docs.synthesia.io/reference/synthesia-api-quickstart) — nothing you build will run without it.
+- **No sandbox.** Unlike some competitors, there is no free sandbox avatar — every session counts against the workspace's quota (HTTP 402 `QUOTA_EXCEEDED` on cap).
+- **Hosted room needs a deployment.** The user creates it in Synthesia Studio (**Build with API → Synthesia hosts the room**), picks the avatar there and gives you its `dep_…` ID; you can't create it for them.
+
+Plugin routes only:
+
 - **Python only.** The plugin targets the Python LiveKit Agents framework, Python 3.10+. Node.js agents are not supported.
 - **Default avatar:** Kenji, `"7572faa9-15da-400d-8227-ef1ab8932523"`. `AvatarConfig` takes `avatar_ids`: a list of one to five gallery ids. The first is the active avatar; the rest are precomputed so `swap_avatar()` can switch to them mid-session. Use Kenji alone unless the user names other avatars available to their workspace — inaccessible ids raise `SynthesiaError` with `type` `UNKNOWN_AVATAR` at `start()`, and a bare string instead of a list raises `ValueError`.
-- **No sandbox.** Unlike some competitors, there is no free sandbox avatar — every session counts against the workspace's quota (`SynthesiaError` with `type` `QUOTA_EXCEEDED`, HTTP 402, on cap).
-- **Install from PyPI** (plugin routes): `pip install "livekit-plugins-synthesia~=1.8"` (or the `uv add` equivalent).
-- **Hosted room needs a deployment.** The user creates it in Synthesia Studio and gives you its `dep_…` ID; you can't create it for them. Its avatar is picked there, not in code.
+- **Install from PyPI:** `pip install "livekit-plugins-synthesia~=1.8"` (or the `uv add` equivalent).
 
 ## Step 1: Discover what the user has
 
@@ -45,11 +48,11 @@ Check the codebase and conversation before asking anything. **Do not ask questio
 | `livekit.plugins.synthesia` already imported | imports | Existing integration → **debug**, don't rebuild; go to `references/api-and-troubleshooting.md` |
 | `deploymentId` / `dep_…` / `SYNTHESIA_DEPLOYMENT_ID`, or `agentToken` handling | code, `.env` | Existing hosted-room integration → **debug** with `references/hosted-room.md` |
 | `SYNTHESIA_API_KEY` | `.env`, secret config | Synthesia key present |
-| `LIVEKIT_URL` / `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` | `.env`, config | LiveKit credentials present. Absent with no agent → **Hosted room** |
+| `LIVEKIT_URL` / `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` | `.env`, config | LiveKit credentials present |
 | `OPENAI_API_KEY` | `.env` | Can default to OpenAI Realtime for greenfield |
 | LiveKit client SDK / `useVoiceAssistant` | frontend code | Has a LiveKit frontend — avatar appears there automatically |
 | Python version | `pyproject.toml`, `python --version` | Must be 3.10+ |
-| `livekit-agents` version | `pyproject.toml`, lockfile, `pip show livekit-agents` | Must be ≥ 1.8.2 — the plugin requires it |
+| `livekit-agents` version | `pyproject.toml`, lockfile, `pip show livekit-agents` | Plugin routes: must be ≥ 1.8.2 |
 
 ### Questions to ask (only what's still unknown)
 
@@ -61,8 +64,9 @@ To wire up the Synthesia Interactive Avatar, I need to know:
 1. **Do you have a Synthesia API key from a workspace with Interactive Avatar access?** Access
    is gated — without this, every session is rejected, so it's the first thing to confirm.
 2. **Do you already have a LiveKit Agent or LiveKit project?** (Python or Node? Realtime model,
-   or your own STT + LLM + TTS pipeline?) If not, Synthesia can host the room: create an API
-   deployment in Synthesia Studio ("Synthesia hosts the call") and share its `dep_…` ID.
+   or your own STT + LLM + TTS pipeline?) If not, Synthesia can host the room: create a
+   deployment in Synthesia Studio (Build with API → Synthesia hosts the room) and share its
+   `dep_…` ID.
 3. **If we're building from scratch:** do you have an OpenAI API key (for a Realtime voice
    model), or do you have preferred STT/LLM/TTS providers?
 ```
@@ -94,6 +98,7 @@ No agent at all, and no LiveKit project?
   → HOSTED ROOM (default for new builds) — Synthesia hosts the room; scaffold a backend
     endpoint + agent + frontend. No LiveKit setup.
     → read references/hosted-room.md and follow it end-to-end
+    → no deployment and the user can't create one? Use GREENFIELD instead.
 
 No agent, but the user has a LiveKit project or wants to run their own room?
   → GREENFIELD — scaffold a minimal Python agent + avatar plugin.
@@ -151,7 +156,7 @@ Keep their `await avatar.start(session, room=ctx.room)` call and its position. R
 
 ### Pathway: HOSTED ROOM
 
-Read `references/hosted-room.md` and follow it. It has the session request, the full agent, the frontend, and the errors. Ask the user for the `dep_…` deployment ID first: nothing runs without it.
+Read `references/hosted-room.md` and follow it. Ask the user for the `dep_…` deployment ID first: nothing runs without it. If they can't create one, use GREENFIELD.
 
 ### Pathway: GREENFIELD
 
@@ -164,8 +169,8 @@ Read `references/greenfield-quickstart.md` and follow it. It contains the full `
 - **Match the voice to the avatar.** The avatar lip-syncs whatever voice the model produces — a mismatched persona (e.g. a female-presenting voice on a male-presenting avatar) reads as broken. Propose a voice that fits from the provider's list ([OpenAI Realtime](https://platform.openai.com/docs/guides/realtime), [OpenAI TTS](https://platform.openai.com/docs/guides/text-to-speech), or the user's TTS provider) and confirm with the user rather than shipping a default.
 - **The API key stays server-side** (the agent process, or the backend in a hosted room). It is a workspace-bound secret. If you see `SYNTHESIA_API_KEY` heading toward frontend code, stop and restructure.
 - **Plugin routes: two different "consoles" — never conflate them.** The *terminal* run mode (`python agent.py console`) is a local mock room: the avatar will never appear there and no error is raised. The **LiveKit Cloud Agent Console** (dashboard → project → Agents → Console) is the opposite — a real browser room that renders video for avatar agents, and the fastest place to test. So: run with `dev`, test in the Agent Console. When talking to the user, say "terminal `console` run mode" vs "LiveKit Cloud Agent Console" explicitly — a bare "don't use console" will be read as a warning against the very tool they should be using.
-- **Fail fast on access.** Verify the API key works before writing lots of code: a quick `dev`-mode run surfaces `SynthesiaError` with `type` `AUTH` or `FEATURE_NOT_IN_PLAN` (no Interactive Avatar access) immediately.
-- **Respect retryability.** Branch on `e.retryable` (`if not e.retryable: raise`). Retryable types: `TIMEOUT` (raise `join_timeout` — cold starts happen), `CONNECTION`, `RATE_LIMITED` and `CONCURRENCY_LIMIT` (honour `e.retry_after`). Everything else is a config problem to surface, not loop.
+- **Plugin routes: fail fast on access.** Verify the API key works before writing lots of code: a quick `dev`-mode run surfaces `SynthesiaError` with `type` `AUTH` or `FEATURE_NOT_IN_PLAN` (no Interactive Avatar access) immediately.
+- **Plugin routes: respect retryability.** Branch on `e.retryable` (`if not e.retryable: raise`). Retryable types: `TIMEOUT` (raise `join_timeout` — cold starts happen), `CONNECTION`, `RATE_LIMITED` and `CONCURRENCY_LIMIT` (honour `e.retry_after`). Everything else is a config problem to surface, not loop.
 
 Full parameter, method, event, and exception tables plus the symptom→fix troubleshooting matrix are in `references/api-and-troubleshooting.md`. Read it whenever an error name appears or behaviour doesn't match expectations.
 

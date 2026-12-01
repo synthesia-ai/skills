@@ -1,16 +1,19 @@
 ---
 name: synthesia-interactive-avatar
 description: |
-  Integrate the Synthesia Interactive Avatar into a LiveKit Agent end-to-end — detects the user's existing LiveKit setup and attaches the avatar with the three-line pattern, or scaffolds a complete boilerplate voice agent if none exists. Use when: (1) adding a real-time, interactive, conversational, or lip-sync avatar to a LiveKit agent, app, or site, or switching/swapping avatars mid-session, (2) the user mentions the Synthesia avatar plugin, livekit-plugins-synthesia, synthesia.AvatarSession, or the Interactive Avatar, (3) migrating from another avatar provider (HeyGen LiveAvatar, Tavus, Beyond Presence, Hedra) to Synthesia, (4) debugging Synthesia avatar issues — SynthesiaError (type AUTH, UNKNOWN_AVATAR, TIMEOUT, ...), avatar never joins, avatar joins but no lip-sync, (5) building any voice agent where the user wants a human face on it, even if they don't name Synthesia explicitly.
+  Integrate the Synthesia Interactive Avatar into a voice agent end-to-end — in a room Synthesia hosts (no LiveKit project needed) or the user's own LiveKit room. Detects the user's existing setup and attaches the avatar with the three-line pattern, or scaffolds a complete boilerplate agent if none exists. Use when: (1) adding a real-time, interactive, conversational, or lip-sync avatar to a LiveKit agent, app, or site, or switching/swapping avatars mid-session, (2) the user mentions the Synthesia avatar plugin, livekit-plugins-synthesia, synthesia.AvatarSession, the Interactive Avatar, a `dep_` deployment ID, or Synthesia hosting the room/call, (3) migrating from another avatar provider (HeyGen LiveAvatar, Tavus, Beyond Presence, Hedra) to Synthesia, (4) debugging Synthesia avatar issues — SynthesiaError (type AUTH, UNKNOWN_AVATAR, TIMEOUT, ...), avatar never joins, avatar joins but no lip-sync, (5) building any voice agent where the user wants a human face on it, even if they don't name Synthesia explicitly.
 license: MIT
 metadata:
   author: synthesia
-  version: "1.6.0"
+  version: "1.7.0"
 ---
 
 # Synthesia Interactive Avatar Integration
 
-The Synthesia Interactive Avatar is a **plugin component for LiveKit Agents (Python)**. It renders a photoreal, lip-synced avatar and publishes it into the LiveKit room as a regular participant. The agent produces speech exactly as it always does; the component reroutes that audio to Synthesia's hosted avatar worker, which broadcasts synced audio + video back to the room.
+The Synthesia Interactive Avatar is a photoreal, lip-synced avatar that joins a LiveKit room as a regular participant and speaks the agent's audio. There are two ways to run it:
+
+- **Synthesia hosts the room.** The user's backend starts a session with a deployment ID; their agent and browser join Synthesia's room with the tokens it returns. No LiveKit project, no plugin.
+- **The user hosts the room.** A **plugin component for LiveKit Agents (Python)** reroutes the agent's audio to Synthesia's hosted avatar worker, which joins the user's room and broadcasts synced audio + video.
 
 This skill assesses what the user already has, picks ONE integration pathway, and implements it.
 
@@ -22,7 +25,8 @@ These shape every recommendation. State them to the user up front if they're rel
 - **Python only.** The plugin targets the Python LiveKit Agents framework, Python 3.10+. Node.js agents are not supported.
 - **Default avatar:** Kenji, `"7572faa9-15da-400d-8227-ef1ab8932523"`. `AvatarConfig` takes `avatar_ids`: a list of one to five gallery ids. The first is the active avatar; the rest are precomputed so `swap_avatar()` can switch to them mid-session. Use Kenji alone unless the user names other avatars available to their workspace — inaccessible ids raise `SynthesiaError` with `type` `UNKNOWN_AVATAR` at `start()`, and a bare string instead of a list raises `ValueError`.
 - **No sandbox.** Unlike some competitors, there is no free sandbox avatar — every session counts against the workspace's quota (`SynthesiaError` with `type` `QUOTA_EXCEEDED`, HTTP 402, on cap).
-- **Install from PyPI:** `pip install "livekit-plugins-synthesia~=1.8"` (or the `uv add` equivalent).
+- **Install from PyPI** (plugin routes): `pip install "livekit-plugins-synthesia~=1.8"` (or the `uv add` equivalent).
+- **Hosted room needs a deployment.** The user creates it in Synthesia Studio and gives you its `dep_…` ID; you can't create it for them. Its avatar is picked there, not in code.
 
 ## Step 1: Discover what the user has
 
@@ -39,8 +43,9 @@ Check the codebase and conversation before asking anything. **Do not ask questio
 | `livekit.plugins.tavus` / `bey` / `hedra` / `heygen` | imports | Another LiveKit avatar plugin → **Swap** |
 | Calls to `api.heygen.com` / `api.liveavatar.com` | code, config | HeyGen LiveAvatar platform integration — see migration notes below |
 | `livekit.plugins.synthesia` already imported | imports | Existing integration → **debug**, don't rebuild; go to `references/api-and-troubleshooting.md` |
+| `deploymentId` / `dep_…` / `SYNTHESIA_DEPLOYMENT_ID`, or `agentToken` handling | code, `.env` | Existing hosted-room integration → **debug** with `references/hosted-room.md` |
 | `SYNTHESIA_API_KEY` | `.env`, secret config | Synthesia key present |
-| `LIVEKIT_URL` / `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` | `.env`, config | LiveKit credentials present |
+| `LIVEKIT_URL` / `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` | `.env`, config | LiveKit credentials present. Absent with no agent → **Hosted room** |
 | `OPENAI_API_KEY` | `.env` | Can default to OpenAI Realtime for greenfield |
 | LiveKit client SDK / `useVoiceAssistant` | frontend code | Has a LiveKit frontend — avatar appears there automatically |
 | Python version | `pyproject.toml`, `python --version` | Must be 3.10+ |
@@ -55,8 +60,9 @@ To wire up the Synthesia Interactive Avatar, I need to know:
 
 1. **Do you have a Synthesia API key from a workspace with Interactive Avatar access?** Access
    is gated — without this, every session is rejected, so it's the first thing to confirm.
-2. **Do you already have a LiveKit Agent running?** (Python or Node? Realtime model, or your own
-   STT + LLM + TTS pipeline?)
+2. **Do you already have a LiveKit Agent or LiveKit project?** (Python or Node? Realtime model,
+   or your own STT + LLM + TTS pipeline?) If not, Synthesia can host the room: create an API
+   deployment in Synthesia Studio ("Synthesia hosts the call") and share its `dep_…` ID.
 3. **If we're building from scratch:** do you have an OpenAI API key (for a Realtime voice
    model), or do you have preferred STT/LLM/TTS providers?
 ```
@@ -68,6 +74,9 @@ Skip any question the codebase or conversation already answered.
 **Always pick the simplest path that works. Make the call — do not offer a menu.**
 
 ```
+Existing hosted-room code (deploymentId / agentToken) already present?
+  → DEBUG — read references/hosted-room.md, fix in place
+
 Existing livekit.plugins.synthesia code already present?
   → DEBUG — read references/api-and-troubleshooting.md, fix in place
 
@@ -81,8 +90,13 @@ LiveKit Agent exists but it's Node.js?
   → PORT OR PAUSE — plugin is Python-only. If the agent is simple, offer to port the
     entrypoint to Python; otherwise the honest answer is to wait for broader support.
 
-No agent at all?
-  → GREENFIELD — scaffold a minimal Python agent + avatar.
+No agent at all, and no LiveKit project?
+  → HOSTED ROOM (default for new builds) — Synthesia hosts the room; scaffold a backend
+    endpoint + agent + frontend. No LiveKit setup.
+    → read references/hosted-room.md and follow it end-to-end
+
+No agent, but the user has a LiveKit project or wants to run their own room?
+  → GREENFIELD — scaffold a minimal Python agent + avatar plugin.
     Default: OpenAI Realtime (fewest moving parts, one extra key).
     Use the component pipeline variant only if the user lacks Realtime access or
     explicitly wants specific STT/LLM/TTS providers.
@@ -135,17 +149,21 @@ Keep their `await avatar.start(session, room=ctx.room)` call and its position. R
 
 **Migrating from HeyGen LiveAvatar specifically:** if they used HeyGen's *LITE mode* (their own STT + LLM + TTS pipeline driving a WebSocket), they already have a complete pipeline — build a LiveKit `AgentSession` around those same providers, then **Attach**. If they used HeyGen's *FULL mode* (HeyGen hosted the whole pipeline), they have no pipeline of their own — treat as **Greenfield**. Either way, delete their `X-API-KEY` / `livekit_client_token` plumbing; the Synthesia component mints room tokens itself inside the agent process.
 
+### Pathway: HOSTED ROOM
+
+Read `references/hosted-room.md` and follow it. It has the session request, the full agent, the frontend, and the errors. Ask the user for the `dep_…` deployment ID first: nothing runs without it.
+
 ### Pathway: GREENFIELD
 
 Read `references/greenfield-quickstart.md` and follow it. It contains the full `.env` template, both agent variants (realtime and pipeline), frontend options, and run instructions.
 
-## Principles that apply to ALL paths
+## Principles
 
-- **Attach before start.** `await avatar.start(session, room=ctx.room)` must complete before `await session.start(...)`. Wrong order → avatar never appears, often with no error.
-- **Never reassign `session.output.audio` after attaching.** The component owns that routing; overriding it silently kills lip-sync.
+- **Plugin routes: attach before start.** `await avatar.start(session, room=ctx.room)` must complete before `await session.start(...)`. Wrong order → avatar never appears, often with no error.
+- **Plugin routes: never reassign `session.output.audio` after attaching.** The component owns that routing; overriding it silently kills lip-sync. (The hosted room is the opposite: you set it yourself, see `references/hosted-room.md`.)
 - **Match the voice to the avatar.** The avatar lip-syncs whatever voice the model produces — a mismatched persona (e.g. a female-presenting voice on a male-presenting avatar) reads as broken. Propose a voice that fits from the provider's list ([OpenAI Realtime](https://platform.openai.com/docs/guides/realtime), [OpenAI TTS](https://platform.openai.com/docs/guides/text-to-speech), or the user's TTS provider) and confirm with the user rather than shipping a default.
-- **The API key stays in the agent process.** It is a workspace-bound secret. If you see `SYNTHESIA_API_KEY` heading toward frontend code, stop and restructure.
-- **Two different "consoles" — never conflate them.** The *terminal* run mode (`python agent.py console`) is a local mock room: the avatar will never appear there and no error is raised. The **LiveKit Cloud Agent Console** (dashboard → project → Agents → Console) is the opposite — a real browser room that renders video for avatar agents, and the fastest place to test. So: run with `dev`, test in the Agent Console. When talking to the user, say "terminal `console` run mode" vs "LiveKit Cloud Agent Console" explicitly — a bare "don't use console" will be read as a warning against the very tool they should be using.
+- **The API key stays server-side** (the agent process, or the backend in a hosted room). It is a workspace-bound secret. If you see `SYNTHESIA_API_KEY` heading toward frontend code, stop and restructure.
+- **Plugin routes: two different "consoles" — never conflate them.** The *terminal* run mode (`python agent.py console`) is a local mock room: the avatar will never appear there and no error is raised. The **LiveKit Cloud Agent Console** (dashboard → project → Agents → Console) is the opposite — a real browser room that renders video for avatar agents, and the fastest place to test. So: run with `dev`, test in the Agent Console. When talking to the user, say "terminal `console` run mode" vs "LiveKit Cloud Agent Console" explicitly — a bare "don't use console" will be read as a warning against the very tool they should be using.
 - **Fail fast on access.** Verify the API key works before writing lots of code: a quick `dev`-mode run surfaces `SynthesiaError` with `type` `AUTH` or `FEATURE_NOT_IN_PLAN` (no Interactive Avatar access) immediately.
 - **Respect retryability.** Branch on `e.retryable` (`if not e.retryable: raise`). Retryable types: `TIMEOUT` (raise `join_timeout` — cold starts happen), `CONNECTION`, `RATE_LIMITED` and `CONCURRENCY_LIMIT` (honour `e.retry_after`). Everything else is a config problem to surface, not loop.
 
@@ -153,15 +171,18 @@ Full parameter, method, event, and exception tables plus the symptom→fix troub
 
 ## Step 4: Verify and wrap up
 
-1. Run `python agent.py dev`, then connect. Fastest path: **LiveKit Cloud Agent Console** — dashboard → the same project → Agents → Console → select the agent by its `agent_name` (`synthesia-avatar-agent` in the boilerplate) → **Start session**. Otherwise use the user's own LiveKit frontend.
-2. Confirm the avatar joins and publishes video within `join_timeout` (default 30 s).
+1. Plugin routes: run `python agent.py dev`, then connect. Fastest path: **LiveKit Cloud Agent Console** — dashboard → the same project → Agents → Console → select the agent by its `agent_name` (`synthesia-avatar-agent` in the boilerplate) → **Start session**. Otherwise use the user's own LiveKit frontend. Hosted room: run the backend and open its frontend; there is no Agent Console.
+2. Confirm the avatar joins and publishes video: within `join_timeout` (default 30 s) on plugin routes, within a few seconds in a hosted room.
 3. Speak to the agent; confirm the avatar's lip-sync matches the reply audio.
 4. Confirm no secrets ended up client-side.
 
 ## What to consult
 
+- `references/hosted-room.md` — Synthesia hosts the room: session request, agent, frontend, errors.
 - `references/greenfield-quickstart.md` — full scaffold: env, install, both agent variants, frontend options, run instructions.
 - `references/api-and-troubleshooting.md` — `AvatarSession` / `AvatarConfig` parameters, methods, events, exceptions with retryability, and the troubleshooting matrix.
 - [Synthesia developer console](https://docs.synthesia.io/reference/synthesia-api-quickstart) — API keys and usage.
 - [interactive-avatar-quickstarts/minimal](https://github.com/synthesia-ai/interactive-avatar-quickstarts/tree/main/minimal) — end-to-end quickstart: agent + frontend. Crib its frontend/token endpoint; its agent is latency-tuned beyond this skill's templates (the avatar lines are identical).
+- [interactive-avatar-quickstarts/hosted-room](https://github.com/synthesia-ai/interactive-avatar-quickstarts/tree/main/hosted-room) — runnable hosted-room app: backend, agent, frontend.
+- [Let Synthesia host the room](https://developers.synthesia.io/docs/ia-hosted-call) — hosted-room API docs.
 - [LiveKit Agents docs](https://docs.livekit.io/agents/) — framework reference.

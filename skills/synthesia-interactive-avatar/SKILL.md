@@ -15,6 +15,8 @@ The Synthesia Interactive Avatar is a photoreal, lip-synced avatar that joins a 
 - **Synthesia hosts the room.** The user's backend starts a session with a deployment ID; their agent and browser join Synthesia's room with the tokens it returns. No LiveKit project, no plugin.
 - **The user hosts the room.** A **plugin component for LiveKit Agents (Python or Node.js)** reroutes the agent's audio to Synthesia's hosted avatar worker, which joins the user's room and broadcasts synced audio + video. Pipecat bots use the `pipecat-synthesia` plugin instead.
 
+Users who just want an avatar on their website, with no agent of their own, need no integration: Synthesia's managed widget is a no-code snippet (see Step 2).
+
 This skill assesses what the user already has, picks ONE integration pathway, and implements it.
 
 ## Constraints — read before doing anything
@@ -49,7 +51,8 @@ Check the codebase and conversation before asking anything. **Do not ask questio
 | Calls to `api.heygen.com` / `api.liveavatar.com` | code, config | HeyGen LiveAvatar platform integration — see migration notes below |
 | `livekit.plugins.synthesia` already imported | imports | Existing integration → **debug**, don't rebuild; go to `references/api-and-troubleshooting.md` |
 | `pipecat_synthesia` already imported | imports | Existing Pipecat integration → **debug** with `references/pipecat.md` |
-| `deploymentId` / `dep_…` / `SYNTHESIA_DEPLOYMENT_ID`, or `agentToken` handling | code, `.env` | Existing hosted-room integration → **debug** with `references/hosted-room.md` |
+| `deploymentId` / `SYNTHESIA_DEPLOYMENT_ID` in backend code, or `agentToken` handling | code, `.env` | Existing hosted-room integration → **debug** with `references/hosted-room.md` |
+| `interactive-avatars.synthesia-embeds.io` script, `data-deployment-id`, or `<synthesia-interactive-avatar>` | HTML, templates | Managed widget (no code) → **No-code**; nothing to integrate |
 | `SYNTHESIA_API_KEY` | `.env`, secret config | Synthesia key present |
 | `LIVEKIT_URL` / `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` | `.env`, config | LiveKit credentials present |
 | `OPENAI_API_KEY` | `.env` | Can default to OpenAI Realtime for greenfield |
@@ -81,6 +84,10 @@ Skip any question the codebase or conversation already answered.
 **Always pick the simplest path that works. Make the call — do not offer a menu.**
 
 ```
+Wants an avatar on a website with no agent or LLM of their own (or already has the widget snippet)?
+  → NO-CODE — point them to the managed widget: Studio → Build in Studio, then paste its
+    snippet. Docs: https://developers.synthesia.io/docs/ia-website-widget. Nothing to build here.
+
 Existing hosted-room code (deploymentId / agentToken) already present?
   → DEBUG — read references/hosted-room.md, fix in place
 
@@ -211,5 +218,6 @@ Full parameter, method, event, and exception tables plus the symptom→fix troub
 - [interactive-avatar-quickstarts/minimal](https://github.com/synthesia-ai/interactive-avatar-quickstarts/tree/main/minimal) — end-to-end quickstart: agent + frontend. Crib its frontend/token endpoint; its agent is latency-tuned beyond this skill's templates (the avatar lines are identical).
 - [interactive-avatar-quickstarts/hosted-room](https://github.com/synthesia-ai/interactive-avatar-quickstarts/tree/main/hosted-room) — runnable hosted-room app: backend, agent, frontend.
 - [Let Synthesia host the room](https://developers.synthesia.io/docs/ia-hosted-call) — hosted-room API docs.
+- [Add the widget to your website](https://developers.synthesia.io/docs/ia-website-widget) — the no-code managed widget.
 - [pipecat-synthesia](https://github.com/synthesia-ai/pipecat-synthesia) — the Pipecat plugin's README and runnable examples for each join mode.
 - [LiveKit Agents docs](https://docs.livekit.io/agents/) — framework reference.

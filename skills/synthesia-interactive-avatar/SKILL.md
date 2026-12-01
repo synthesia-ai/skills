@@ -23,7 +23,7 @@ This skill assesses what the user already has, picks ONE integration pathway, an
 
 These shape every recommendation. State them to the user up front if they're relevant:
 
-- **Access-gated.** The API key must come from a Synthesia workspace with Interactive Avatar access; other keys are rejected (plugin: `SynthesiaError` `AUTH` or `FEATURE_NOT_IN_PLAN`; hosted room: `unauthenticated` or `feature_not_in_plan`). If the user has no key, stop and point them to the [Synthesia developer console](https://developers.synthesia.io/docs/synthesia-api-quickstart) — nothing you build will run without it.
+- **Access-gated.** The API key must come from a Synthesia workspace with Interactive Avatar access; other keys are rejected (plugin: `SynthesiaError` `AUTH` or `FEATURE_NOT_IN_PLAN`; hosted room: `unauthenticated` or `feature_not_in_plan`). If the user has no key, stop and point them to the [Synthesia developer console](https://developers.synthesia.io/docs/synthesia-api-quickstart) — nothing you build will run without it. (The no-code widget needs no key; see Step 2.)
 - **No sandbox.** Unlike some competitors, there is no free sandbox avatar — every session counts against the workspace's quota (HTTP 402 `QUOTA_EXCEEDED` on cap).
 - **Hosted room needs a deployment.** The user creates it in Synthesia Studio (**Build with API → Synthesia hosts the room**), picks the avatar there and gives you its `dep_…` ID; you can't create it for them.
 
@@ -62,7 +62,7 @@ Check the codebase and conversation before asking anything. **Do not ask questio
 
 ### Questions to ask (only what's still unknown)
 
-Ask as one concise checklist, never one at a time:
+If the user only wants an avatar on their website, with no agent of their own, skip the questions: route to **No-code** in Step 2. Otherwise ask as one concise checklist, never one at a time:
 
 ```
 To wire up the Synthesia Interactive Avatar, I need to know:

@@ -21,7 +21,7 @@ This skill assesses what the user already has, picks ONE integration pathway, an
 
 These shape every recommendation. State them to the user up front if they're relevant:
 
-- **Access-gated.** The API key must come from a Synthesia workspace with Interactive Avatar access; other keys are rejected (plugin: `SynthesiaError` `AUTH` or `FEATURE_NOT_IN_PLAN`; hosted room: `unauthenticated` or `feature_not_in_plan`). If the user has no key, stop and point them to the [Synthesia developer console](https://docs.synthesia.io/reference/synthesia-api-quickstart) — nothing you build will run without it.
+- **Access-gated.** The API key must come from a Synthesia workspace with Interactive Avatar access; other keys are rejected (plugin: `SynthesiaError` `AUTH` or `FEATURE_NOT_IN_PLAN`; hosted room: `unauthenticated` or `feature_not_in_plan`). If the user has no key, stop and point them to the [Synthesia developer console](https://developers.synthesia.io/docs/synthesia-api-quickstart) — nothing you build will run without it.
 - **No sandbox.** Unlike some competitors, there is no free sandbox avatar — every session counts against the workspace's quota (HTTP 402 `QUOTA_EXCEEDED` on cap).
 - **Hosted room needs a deployment.** The user creates it in Synthesia Studio (**Build with API → Synthesia hosts the room**), picks the avatar there and gives you its `dep_…` ID; you can't create it for them.
 
@@ -186,7 +186,7 @@ Full parameter, method, event, and exception tables plus the symptom→fix troub
 - `references/hosted-room.md` — Synthesia hosts the room: session request, agent, frontend, errors.
 - `references/greenfield-quickstart.md` — full scaffold: env, install, both agent variants, frontend options, run instructions.
 - `references/api-and-troubleshooting.md` — `AvatarSession` / `AvatarConfig` parameters, methods, events, exceptions with retryability, and the troubleshooting matrix.
-- [Synthesia developer console](https://docs.synthesia.io/reference/synthesia-api-quickstart) — API keys and usage.
+- [Synthesia developer console](https://developers.synthesia.io/docs/synthesia-api-quickstart) — API keys and usage.
 - [interactive-avatar-quickstarts/minimal](https://github.com/synthesia-ai/interactive-avatar-quickstarts/tree/main/minimal) — end-to-end quickstart: agent + frontend. Crib its frontend/token endpoint; its agent is latency-tuned beyond this skill's templates (the avatar lines are identical).
 - [interactive-avatar-quickstarts/hosted-room](https://github.com/synthesia-ai/interactive-avatar-quickstarts/tree/main/hosted-room) — runnable hosted-room app: backend, agent, frontend.
 - [Let Synthesia host the room](https://developers.synthesia.io/docs/ia-hosted-call) — hosted-room API docs.

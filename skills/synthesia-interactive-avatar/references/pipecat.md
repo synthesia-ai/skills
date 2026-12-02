@@ -30,7 +30,13 @@ Relayed join is tested with Daily and SmallWebRTC only. On another transport, te
 Put the avatar straight after the TTS (or speech-to-speech model), and the input filter straight after `transport.input()`:
 
 ```python
+from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.pipeline.pipeline import Pipeline
+from pipecat.processors.aggregators.llm_context import LLMContext
+from pipecat.processors.aggregators.llm_response_universal import (
+    LLMContextAggregatorPair,
+    LLMUserAggregatorParams,
+)
 from pipecat.transports.livekit.transport import LiveKitParams, LiveKitTransport
 from pipecat_synthesia import SynthesiaVideoService
 from pipecat_synthesia.livekit import LiveKitTransportRoom
@@ -40,18 +46,22 @@ transport = LiveKitTransport(
 )
 room = LiveKitTransportRoom(transport)
 avatar = SynthesiaVideoService(avatar_ids=["7572faa9-15da-400d-8227-ef1ab8932523"], room=room)
+pair = LLMContextAggregatorPair(
+    LLMContext([]),
+    user_params=LLMUserAggregatorParams(vad_analyzer=SileroVADAnalyzer()),  # VAD goes here
+)
 
 pipeline = Pipeline(
     [
         transport.input(),
         room.input_filter(),  # keeps the avatar's voice off the bot's input
         stt,
-        context_aggregator.user(),
+        pair.user(),
         llm,
         tts,
         avatar,  # straight after the TTS
         transport.output(),
-        context_aggregator.assistant(),
+        pair.assistant(),
     ]
 )
 ```
@@ -72,7 +82,7 @@ avatar = SynthesiaVideoService(
     avatar_ids=["7572faa9-15da-400d-8227-ef1ab8932523"],
     room=PrivateLiveKitRoom(),  # reads LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET
 )
-# same slot: transport.input(), stt, user aggregator, llm, tts, avatar, transport.output(), ...
+# same pipeline and aggregator pair as a direct join, minus room.input_filter()
 ```
 
 Set all five on the transport params (`TransportParams`, or `DailyParams` for Daily), or users see no avatar, or a stretched one that pins a CPU core:
@@ -87,7 +97,7 @@ video_out_framerate=25,
 
 ## Rules for both modes
 
-- **Voice activity detection goes on the user aggregator:** `LLMUserAggregatorParams(vad_analyzer=SileroVADAnalyzer())`. Transport params ignore a `vad_analyzer`, and the bot never hears speech.
+- **Voice activity detection goes on the user aggregator**, as in the direct-join snippet. Transport params ignore a `vad_analyzer`, and the bot never hears speech.
 - **Speech-to-speech models** (for example OpenAI Realtime) take the `stt`/`llm`/`tts` slot, with `avatar` straight after.
 - **Idle timeout:** Pipecat ends a call after 300 s without speech. Change it with `PipelineWorker(idle_timeout_secs=...)`.
 - **`required=True`** (the default) ends the call if the avatar can't start; `False` carries on voice-only. If the avatar leaves mid-call the bot continues voice-only and fires `on_avatar_disconnected`; push an `EndWorkerFrame` there to end instead.

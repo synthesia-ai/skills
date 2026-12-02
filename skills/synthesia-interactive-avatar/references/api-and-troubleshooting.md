@@ -77,7 +77,7 @@ For `TIMEOUT`, raise `join_timeout` before retrying — cold starts are the usua
 | --- | --- | --- |
 | `SynthesiaError: a Synthesia API key is required` | No `SYNTHESIA_API_KEY` and no `api_key=`. | Set the env var or pass `api_key=`. |
 | `SynthesiaError: LiveKit url, API key, and API secret are required` | Missing `LIVEKIT_*` at `start()`. | Set the env vars or pass them to `start()`. |
-| `type` `AUTH` | Key invalid/expired or lacking scope. | Confirm the key in the Synthesia developer console. |
+| `type` `AUTH` | Key invalid/expired or lacking scope. | In Studio → Developers → API keys, check the key is active and has the Interactive Avatars (write) scope. |
 | `type` `FEATURE_NOT_IN_PLAN` | Workspace plan lacks Interactive Avatars. | Confirm workspace access with Synthesia support. |
 | `ValueError: avatar_ids must be a list of ids, not a single string` | `AvatarConfig(avatar_ids="<id>")` with a bare string. | Wrap it in a list: `avatar_ids=["<id>"]`. |
 | `SynthesiaError: livekit_url ... is not a ws:// or wss:// URL` | Malformed `LIVEKIT_URL` that can't be normalized to `ws(s)://`. | Use the project's `wss://` URL (`https://` is auto-normalized and fine). |

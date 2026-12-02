@@ -23,7 +23,7 @@ This skill assesses what the user already has, picks ONE integration pathway, an
 
 These shape every recommendation. State them to the user up front if they're relevant:
 
-- **Access-gated.** The API key must come from a Synthesia workspace with Interactive Avatar access; other keys are rejected (plugin: `SynthesiaError` `AUTH` or `FEATURE_NOT_IN_PLAN`; hosted room: `unauthenticated` or `feature_not_in_plan`). If the user has no key, stop and point them to the [Synthesia developer console](https://developers.synthesia.io/docs/synthesia-api-quickstart) — nothing you build will run without it. (The no-code widget needs no key; see Step 2.)
+- **Access-gated.** The API key must come from a Synthesia workspace with Interactive Avatar access and have the **Interactive Avatars (write)** scope (`interactive_avatars:write`). Other keys are rejected (plugin: `SynthesiaError` `AUTH` or `FEATURE_NOT_IN_PLAN`; hosted room: `unauthenticated`, `insufficient_scope` or `feature_not_in_plan`), including a `Legacy (v2)` Video API key. If the user has no key, stop and point them to [Studio → Developers → API keys](https://docs.synthesia.io/docs/developers) — nothing you build will run without it. (The no-code widget needs no key; see Step 2.)
 - **No sandbox.** Unlike some competitors, there is no free sandbox avatar — every session counts against the workspace's quota (HTTP 402 `QUOTA_EXCEEDED` on cap).
 - **Hosted room needs a deployment.** The user creates it in Synthesia Studio (**Build with API → Synthesia hosts the room**), picks the avatar there and gives you its `dep_…` ID; you can't create it for them.
 
@@ -67,12 +67,12 @@ If the user wants the avatar on their website without building anything, skip th
 ```
 To wire up the Synthesia Interactive Avatar, I need to know:
 
-1. **Do you have a Synthesia API key from a workspace with Interactive Avatar access?** Access
-   is gated — without this, every session is rejected, so it's the first thing to confirm.
-2. **Do you already have a LiveKit Agent, a Pipecat bot, or a LiveKit project?** (Python or Node? Realtime model,
-   or your own STT + LLM + TTS pipeline?) If not, Synthesia can host the room: create a
-   deployment in Synthesia Studio (Build with API → Synthesia hosts the room) and share its
-   `dep_…` ID.
+1. **Do you have a Synthesia API key with Interactive Avatar access and the Interactive
+   Avatars (write) scope?** Without one, every session is rejected, so confirm this first.
+2. **Do you already have a LiveKit Agent, a Pipecat bot, or a LiveKit project?** (Python or
+   Node? Realtime model, or your own STT + LLM + TTS pipeline?) If not, Synthesia can host
+   the room: create a deployment in Synthesia Studio (Build with API → Synthesia hosts the
+   room) and share its `dep_…` ID.
 3. **If we're building from scratch:** do you have an OpenAI API key (for a Realtime voice
    model), or do you have preferred STT/LLM/TTS providers?
 ```
@@ -217,7 +217,7 @@ Full parameter, method, event, and exception tables plus the symptom→fix troub
 - `references/pipecat.md` — Pipecat: join modes, pipeline wiring, token and VAD gotchas, events, errors.
 - `references/greenfield-quickstart.md` — full scaffold: env, install, both agent variants, frontend options, run instructions.
 - `references/api-and-troubleshooting.md` — `AvatarSession` / `AvatarConfig` parameters, methods, events, exceptions with retryability, and the troubleshooting matrix.
-- [Synthesia developer console](https://developers.synthesia.io/docs/synthesia-api-quickstart) — API keys and usage.
+- [API keys and scopes](https://docs.synthesia.io/docs/developers) — creating a key with the Interactive Avatars (write) scope.
 - [interactive-avatar-quickstarts/minimal](https://github.com/synthesia-ai/interactive-avatar-quickstarts/tree/main/minimal) — end-to-end quickstart: agent + frontend. Crib its frontend/token endpoint; its agent is latency-tuned beyond this skill's templates (the avatar lines are identical).
 - [interactive-avatar-quickstarts/hosted-room](https://github.com/synthesia-ai/interactive-avatar-quickstarts/tree/main/hosted-room) — runnable hosted-room app: backend, agent, frontend.
 - [Let Synthesia host the room](https://developers.synthesia.io/docs/ia-hosted-call) — hosted-room API docs.

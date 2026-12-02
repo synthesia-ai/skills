@@ -4,7 +4,7 @@ Use this when the user's bot is built on [Pipecat](https://docs.pipecat.ai). The
 
 ## Prerequisites
 
-1. **Synthesia API key** with Interactive Avatar access, and an Interactive Avatar id (default: Kenji, `7572faa9-15da-400d-8227-ef1ab8932523`).
+1. **Synthesia API key** with Interactive Avatar access and the Interactive Avatars (write) scope, and an Interactive Avatar id (default: Kenji, `7572faa9-15da-400d-8227-ef1ab8932523`).
 2. **A LiveKit project**, for both join modes: the avatar always runs in a LiveKit room. LiveKit Cloud's free tier is fine. Pipecat can't join a room Synthesia hosts.
 3. **Python 3.11+** and `pipecat-ai` 1.14 or later, below 2.0.
 

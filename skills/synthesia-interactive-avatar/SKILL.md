@@ -15,7 +15,7 @@ The Synthesia Interactive Avatar is a photoreal, lip-synced avatar that joins a 
 - **Synthesia hosts the room.** The user's backend starts a session with a deployment ID; their agent and browser join Synthesia's room with the tokens it returns. No LiveKit project, no plugin.
 - **The user hosts the room.** A **plugin component for LiveKit Agents (Python or Node.js)** reroutes the agent's audio to Synthesia's hosted avatar worker, which joins the user's room and broadcasts synced audio + video. Pipecat bots use the `pipecat-synthesia` plugin instead.
 
-Users who just want an avatar on their website, with no agent of their own, need no integration: Synthesia's managed widget is a no-code snippet (see Step 2).
+Users who want the avatar on their website without building anything (no agent, backend or LLM of their own) need no integration: Synthesia's managed widget is a no-code snippet (see Step 2).
 
 This skill assesses what the user already has, picks ONE integration pathway, and implements it.
 
@@ -62,7 +62,7 @@ Check the codebase and conversation before asking anything. **Do not ask questio
 
 ### Questions to ask (only what's still unknown)
 
-If the user only wants an avatar on their website, with no agent of their own, skip the questions: route to **No-code** in Step 2. Otherwise ask as one concise checklist, never one at a time:
+If the user wants the avatar on their website without building anything, skip the questions: route to **No-code** in Step 2. Otherwise ask as one concise checklist, never one at a time:
 
 ```
 To wire up the Synthesia Interactive Avatar, I need to know:
@@ -84,7 +84,8 @@ Skip any question the codebase or conversation already answered.
 **Always pick the simplest path that works. Make the call — do not offer a menu.**
 
 ```
-Wants an avatar on a website with no agent or LLM of their own (or already has the widget snippet)?
+Wants the avatar on a website without building anything (no agent, backend or LLM of their own),
+or already has the widget snippet?
   → NO-CODE — point them to the managed widget: Studio → Build in Studio, then paste its
     snippet. Docs: https://developers.synthesia.io/docs/ia-website-widget. Nothing to build here.
 

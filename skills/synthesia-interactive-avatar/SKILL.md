@@ -15,7 +15,7 @@ The Synthesia Interactive Avatar is a photoreal, lip-synced avatar that joins a 
 - **Synthesia hosts the room.** The user's backend starts a session with a deployment ID; their agent and browser join Synthesia's room with the tokens it returns. No LiveKit project, no plugin.
 - **The user hosts the room.** A **plugin component for LiveKit Agents (Python or Node.js)** reroutes the agent's audio to Synthesia's hosted avatar worker, which joins the user's room and broadcasts synced audio + video. Pipecat bots use the `pipecat-synthesia` plugin instead.
 
-Users who want the avatar on their website without building anything (no agent, backend or LLM of their own) need no integration: Synthesia's managed widget is a no-code snippet (see Step 2).
+Users who just want the avatar on their website, with no agent, backend or LLM of their own, need nothing built: Synthesia's managed widget is a snippet they paste into the page (see Step 2).
 
 This skill assesses what the user already has, picks ONE integration pathway, and implements it.
 
@@ -29,7 +29,7 @@ These shape every recommendation. State them to the user up front if they're rel
 
 Plugin routes only (LiveKit and Pipecat):
 
-- **LiveKit Agents: Python or Node.js.** `livekit-plugins-synthesia` needs Python 3.10+. `@livekit/agents-plugin-synthesia` must match the project's `@livekit/agents` version exactly (a pinned peer dependency), and is published only for 1.9.1 onwards: on an older or unpublished version, upgrade `@livekit/agents` to the nearest published plugin version, or ask the user. It uses camelCase names and milliseconds.
+- **LiveKit Agents: Python or Node.js.** `livekit-plugins-synthesia` needs Python 3.10+. Each `@livekit/agents-plugin-synthesia` release pins `@livekit/agents` to its own version, so install the one that equals the project's. Releases start at 1.9.1; if none matches, upgrade `@livekit/agents` to a version that has one, or ask the user. Node uses camelCase names and milliseconds.
 - **Default avatar:** Kenji, `"7572faa9-15da-400d-8227-ef1ab8932523"`. `AvatarConfig` takes `avatar_ids`: a list of one to five Interactive Avatar ids (Studio → Avatars → `•••` → **Copy Interactive ID**; a plain Studio avatar id is rejected, and stock actor-based avatars can't be used). The first is the active avatar; the rest are precomputed so `swap_avatar()` can switch to them mid-session. Use Kenji alone unless the user names other avatars available to their workspace — inaccessible ids raise `SynthesiaError` with `type` `UNKNOWN_AVATAR` at `start()`, and a bare string instead of a list raises `ValueError` (Node: `TypeError`).
 - **Install (LiveKit plugin):** `pip install "livekit-plugins-synthesia~=1.8"` (or the `uv add` equivalent); Node: `npm install @livekit/agents-plugin-synthesia@<the project's @livekit/agents version>`.
 - **Pipecat:** `pipecat-synthesia` needs Python 3.11+, `pipecat-ai` 1.14 to below 2.0, and a LiveKit project for the avatar's room; see `references/pipecat.md`.
@@ -47,12 +47,12 @@ Check the codebase and conversation before asking anything. **Do not ask questio
 | `AgentSession(stt=..., llm=..., tts=..., vad=...)` | agent entrypoint | Component-pipeline mode |
 | `@livekit/agents` in `package.json` | Node project | Node agent → **Attach** (Node); note its exact version |
 | `pipecat-ai` dependency / `from pipecat` imports | `pyproject.toml`, `requirements.txt`, imports | Pipecat bot → **Pipecat** |
-| `livekit.plugins.tavus` / `bey` / `hedra` / `anam` / `liveavatar`, or the matching `@livekit/agents-plugin-*` | imports, `package.json` | Another LiveKit avatar plugin → **Swap** |
+| Another provider's `AvatarSession` from `livekit.plugins.*` or `@livekit/agents-plugin-*` (`tavus`, `bey`, `anam`, `liveavatar`, `lemonslice`, `simli`, `bithuman`, `hedra`, …) | imports, `package.json` | Another LiveKit avatar plugin → **Swap** |
 | Calls to `api.heygen.com` / `api.liveavatar.com` | code, config | HeyGen LiveAvatar platform integration — see migration notes below |
 | `livekit.plugins.synthesia` or `@livekit/agents-plugin-synthesia` already imported | imports, `package.json` | Existing integration → **debug**, don't rebuild; go to `references/api-and-troubleshooting.md` |
 | `pipecat_synthesia` already imported | imports | Existing Pipecat integration → **debug** with `references/pipecat.md` |
 | `deploymentId` / `SYNTHESIA_DEPLOYMENT_ID` in backend code, or `agentToken` handling | code, `.env` | Existing hosted-room integration → **debug** with `references/hosted-room.md` |
-| `interactive-avatars.synthesia-embeds.io` script, `data-deployment-id`, or `<synthesia-interactive-avatar>` | HTML, templates | Managed widget (no code) → **No-code**; nothing to integrate |
+| `interactive-avatars.synthesia-embeds.io` script or iframe, `data-deployment-id`, or `<synthesia-interactive-avatar>` | HTML, templates | Managed widget → **No-code**; nothing to integrate |
 | `SYNTHESIA_API_KEY` | `.env`, secret config | Synthesia key present |
 | `LIVEKIT_URL` / `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` | `.env`, config | LiveKit credentials present |
 | `OPENAI_API_KEY` | `.env` | Can default to OpenAI Realtime for greenfield |
@@ -86,8 +86,10 @@ Skip any question the codebase or conversation already answered.
 ```
 Wants the avatar on a website without building anything (no agent, backend or LLM of their own),
 or already has the widget snippet?
-  → NO-CODE — point them to the managed widget: Studio → Build in Studio, then paste its
-    snippet. Docs: https://developers.synthesia.io/docs/ia-website-widget. Nothing to build here.
+  → NO-CODE — nothing to build. Point them to the managed widget: create it in Studio
+    (Build in Studio) and paste its snippet into the page. A blank widget usually means the
+    page's origin isn't in the deployment's allowed origins.
+    Docs: https://developers.synthesia.io/docs/ia-website-widget
 
 Existing hosted-room code (deploymentId / agentToken) already present?
   → DEBUG — read references/hosted-room.md, fix in place
@@ -95,7 +97,7 @@ Existing hosted-room code (deploymentId / agentToken) already present?
 Existing livekit.plugins.synthesia (or @livekit/agents-plugin-synthesia) code already present?
   → DEBUG — read references/api-and-troubleshooting.md, fix in place
 
-Agent (Python or Node.js) using another LiveKit avatar plugin (tavus / bey / hedra / anam / liveavatar)?
+Agent (Python or Node.js) using another provider's LiveKit avatar plugin (tavus, bey, anam, liveavatar, …)?
   → SWAP — near drop-in replacement, see below
 
 Working LiveKit Agent, Python or Node.js (realtime OR pipeline)?
@@ -116,7 +118,8 @@ No agent, but the user has a LiveKit project or wants to run their own room?
     Use the component pipeline variant only if the user lacks Realtime access or
     explicitly wants specific STT/LLM/TTS providers.
     → read references/greenfield-quickstart.md and follow it end-to-end
-    → wants Node.js? Start from LiveKit's Node.js agent starter, then ATTACH (Node).
+    → wants Node.js? Start from https://github.com/livekit-examples/agent-starter-node,
+      then ATTACH (Node).
 ```
 
 Then tell the user what you recommend and why, in 2–3 sentences, and proceed directly to implementation. Example:
@@ -170,7 +173,7 @@ LiveKit standardised the avatar-plugin pattern, so this is usually a three-line 
 
 | Their code | Replace with |
 |------------|--------------|
-| `from livekit.plugins import tavus` (or `bey`, `hedra`, `anam`, `liveavatar`) | `from livekit.plugins import synthesia` |
+| `from livekit.plugins import tavus` (or `bey`, `anam`, `liveavatar`, …) | `from livekit.plugins import synthesia` |
 | `tavus.AvatarSession(replica_id=..., persona_id=...)` etc. | `synthesia.AvatarSession(synthesia.AvatarConfig(avatar_ids=["7572faa9-15da-400d-8227-ef1ab8932523"]))` |
 | `TAVUS_API_KEY` / provider env vars | `SYNTHESIA_API_KEY` |
 
@@ -206,7 +209,7 @@ Full parameter, method, event, and exception tables plus the symptom→fix troub
 
 ## Step 4: Verify and wrap up
 
-1. LiveKit plugin: run `python agent.py dev` (Node: the project's dev script), then connect. Fastest path: **LiveKit Cloud Agent Console** — dashboard → the same project → Agents → Console → select the agent by its `agent_name` (`synthesia-avatar-agent` in the boilerplate) → **Start session**. Otherwise use the user's own LiveKit frontend. Hosted room: run the backend and open its frontend; there is no Agent Console. Pipecat: run the bot and join its room (for a direct join, with a bot token you minted with `kind="agent"`).
+1. LiveKit plugin: run `python agent.py dev` (Node: the project's dev script), then connect. Fastest path: **LiveKit Cloud Agent Console** — dashboard → the same project → Agents → Console → select the agent by its `agent_name` (`synthesia-avatar-agent` in the boilerplate) → **Start session**. Otherwise use the user's own LiveKit frontend. Hosted room: run the backend and open its frontend; there is no Agent Console. Pipecat: run the bot (on a direct join, with a bot token minted with `kind="agent"`), then join its room from the user's client.
 2. Confirm the avatar joins and publishes video: within `join_timeout` (default 30 s) on the LiveKit plugin, when `on_avatar_ready` fires on Pipecat, within a few seconds in a hosted room.
 3. Speak to the agent; confirm the avatar's lip-sync matches the reply audio.
 4. Confirm no secrets ended up client-side.

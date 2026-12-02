@@ -14,7 +14,7 @@ Use this when the user's bot is built on [Pipecat](https://docs.pipecat.ai). The
 uv add "pipecat-synthesia[livekit]>=1.0,<2"
 ```
 
-An existing bot keeps its `pipecat-ai` version if it's 1.14 or later. For a new bot, pin a tested minor (`"pipecat-ai==1.16.*"`); on a newer one the plugin logs a warning at startup. Environment: `SYNTHESIA_API_KEY`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, plus the bot's provider keys.
+An existing bot on `pipecat-ai` 1.14 or later keeps its version; below that, upgrade it or ask the user. For a new bot, pin a tested minor (`"pipecat-ai==1.16.*"`). Newer minors aren't tested, so the plugin logs a warning at startup. Environment: `SYNTHESIA_API_KEY`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, plus the bot's provider keys.
 
 ## Pick the join mode
 
@@ -68,9 +68,10 @@ pipeline = Pipeline(
 
 - **`room.input_filter()` is required.** Without it the bot hears the avatar and replies to itself.
 - **Mint the bot token with `.with_kind("agent")`** (a top-level claim, not the `agent` grant). Without it the avatar worker counts the bot as a human, so the session never ends when the user leaves, and keeps billing. Pipecat's dev runner (`python bot.py -t livekit`) mints tokens without it, and `LiveKitTransportRoom` raises `ValueError`; mint the token yourself, as `examples/mint_tokens.py` does.
-- **LiveKit key and secret from the bot's room's project.** A key from another project fails with `503 service_unavailable`.
+- **LiveKit URL, key and secret from the bot's room's project**, with a URL Synthesia can reach (not a private address). Otherwise the session fails with `503 service_unavailable`.
 - **Greet the first participant that isn't the avatar** (`avatar.avatar_identity`). The avatar usually arrives first, so `on_first_participant_joined` fires for it.
 - **End the call on `on_session_ended` with `no_humans_left`**, not the instant the last human leaves: a reconnect leaves and rejoins moments apart. `examples/bot_direct_join.py` shows both.
+- **End the call yourself if the last user leaves before the avatar joins.** The avatar worker never sees that leave, so the session runs, and bills, until the bot leaves or the session hits its length cap.
 
 ## Relayed join
 
@@ -85,7 +86,7 @@ avatar = SynthesiaVideoService(
 # same pipeline and aggregator pair as a direct join, minus room.input_filter()
 ```
 
-Set all five on the transport params (`TransportParams`, or `DailyParams` for Daily), or users see no avatar, or a stretched one that pins a CPU core:
+Set all five on the transport params (`TransportParams`, or `DailyParams` for Daily). Without them users see no avatar, or a stretched one while resizing pins a CPU core:
 
 ```python
 video_out_enabled=True,
@@ -119,7 +120,7 @@ Every failure is a `SynthesiaError` with a `type` from `ErrorType`, the same typ
 | Call ends about 4 s in, avatar silent | A plain Studio avatar id (`UNKNOWN_AVATAR`): use the Interactive Avatar id. |
 | Bot replies to itself | Direct join without `room.input_filter()`. |
 | `ValueError` mentioning `kind="agent"` | Bot token without the claim, often from `-t livekit`. Mint it yourself. |
-| `503 service_unavailable` on a direct join | LiveKit key from a different project than the bot's room. |
+| `503 service_unavailable` on a direct join | LiveKit key from a different project than the bot's room, or a LiveKit URL Synthesia can't reach. |
 | No avatar video (relayed join) | `video_out_enabled` not set. |
 | Stretched avatar, a CPU core pinned | Transport video isn't 512×512 at 25 fps. |
 | Bot never detects speech | VAD passed to the transport params. |

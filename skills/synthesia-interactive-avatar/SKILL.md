@@ -47,7 +47,7 @@ Check the codebase and conversation before asking anything. **Do not ask questio
 | `AgentSession(stt=..., llm=..., tts=..., vad=...)` | agent entrypoint | Component-pipeline mode |
 | `@livekit/agents` in `package.json` | Node project | Node agent → **Attach** (Node); note its exact version |
 | `pipecat-ai` dependency / `from pipecat` imports | `pyproject.toml`, `requirements.txt`, imports | Pipecat bot → **Pipecat** |
-| `livekit.plugins.tavus` / `bey` / `hedra` / `heygen` | imports | Another LiveKit avatar plugin → **Swap** |
+| `livekit.plugins.tavus` / `bey` / `hedra` / `anam` / `liveavatar`, or the matching `@livekit/agents-plugin-*` | imports, `package.json` | Another LiveKit avatar plugin → **Swap** |
 | Calls to `api.heygen.com` / `api.liveavatar.com` | code, config | HeyGen LiveAvatar platform integration — see migration notes below |
 | `livekit.plugins.synthesia` or `@livekit/agents-plugin-synthesia` already imported | imports, `package.json` | Existing integration → **debug**, don't rebuild; go to `references/api-and-troubleshooting.md` |
 | `pipecat_synthesia` already imported | imports | Existing Pipecat integration → **debug** with `references/pipecat.md` |
@@ -94,7 +94,7 @@ Existing hosted-room code (deploymentId / agentToken) already present?
 Existing livekit.plugins.synthesia (or @livekit/agents-plugin-synthesia) code already present?
   → DEBUG — read references/api-and-troubleshooting.md, fix in place
 
-Python agent using another LiveKit avatar plugin (tavus / bey / hedra / heygen)?
+Agent (Python or Node.js) using another LiveKit avatar plugin (tavus / bey / hedra / anam / liveavatar)?
   → SWAP — near drop-in replacement, see below
 
 Working LiveKit Agent, Python or Node.js (realtime OR pipeline)?
@@ -169,11 +169,13 @@ LiveKit standardised the avatar-plugin pattern, so this is usually a three-line 
 
 | Their code | Replace with |
 |------------|--------------|
-| `from livekit.plugins import tavus` (or `bey`, `hedra`, `heygen`) | `from livekit.plugins import synthesia` |
+| `from livekit.plugins import tavus` (or `bey`, `hedra`, `anam`, `liveavatar`) | `from livekit.plugins import synthesia` |
 | `tavus.AvatarSession(replica_id=..., persona_id=...)` etc. | `synthesia.AvatarSession(synthesia.AvatarConfig(avatar_ids=["7572faa9-15da-400d-8227-ef1ab8932523"]))` |
 | `TAVUS_API_KEY` / provider env vars | `SYNTHESIA_API_KEY` |
 
 Keep their `await avatar.start(session, room=ctx.room)` call and its position. Remove the old plugin extra from dependencies, add the synthesia extra.
+
+Node.js: the same swap. Replace the other `@livekit/agents-plugin-*` package, import and `AvatarSession` with the Synthesia ones from ATTACH, and keep their `avatar.start(...)` call.
 
 **Migrating from HeyGen LiveAvatar specifically:** if they used HeyGen's *LITE mode* (their own STT + LLM + TTS pipeline driving a WebSocket), they already have a complete pipeline — build a LiveKit `AgentSession` around those same providers, then **Attach**. If they used HeyGen's *FULL mode* (HeyGen hosted the whole pipeline), they have no pipeline of their own — treat as **Greenfield**. Either way, delete their `X-API-KEY` / `livekit_client_token` plumbing; the Synthesia component mints room tokens itself inside the agent process.
 

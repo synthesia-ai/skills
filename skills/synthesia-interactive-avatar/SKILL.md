@@ -30,8 +30,8 @@ These shape every recommendation. State them to the user up front if they're rel
 Plugin routes only (LiveKit and Pipecat):
 
 - **LiveKit Agents: Python or Node.js.** `livekit-plugins-synthesia` needs Python 3.10+. `@livekit/agents-plugin-synthesia` must match the project's `@livekit/agents` version exactly (a pinned peer dependency), and is published only for 1.9.1 onwards: on an older or unpublished version, upgrade `@livekit/agents` to the nearest published plugin version, or ask the user. It uses camelCase names and milliseconds.
-- **Default avatar:** Kenji, `"7572faa9-15da-400d-8227-ef1ab8932523"`. `AvatarConfig` takes `avatar_ids`: a list of one to five Interactive Avatar ids (Studio → Avatars → `•••` → **Copy Interactive ID**; a plain Studio avatar id is rejected, and stock actor-based avatars can't be used). The first is the active avatar; the rest are precomputed so `swap_avatar()` can switch to them mid-session. Use Kenji alone unless the user names other avatars available to their workspace — inaccessible ids raise `SynthesiaError` with `type` `UNKNOWN_AVATAR` at `start()`, and a bare string instead of a list raises `ValueError`.
-- **Install:** `pip install "livekit-plugins-synthesia~=1.8"` (or the `uv add` equivalent); Node: `npm install @livekit/agents-plugin-synthesia@<the project's @livekit/agents version>`.
+- **Default avatar:** Kenji, `"7572faa9-15da-400d-8227-ef1ab8932523"`. `AvatarConfig` takes `avatar_ids`: a list of one to five Interactive Avatar ids (Studio → Avatars → `•••` → **Copy Interactive ID**; a plain Studio avatar id is rejected, and stock actor-based avatars can't be used). The first is the active avatar; the rest are precomputed so `swap_avatar()` can switch to them mid-session. Use Kenji alone unless the user names other avatars available to their workspace — inaccessible ids raise `SynthesiaError` with `type` `UNKNOWN_AVATAR` at `start()`, and a bare string instead of a list raises `ValueError` (Node: `TypeError`).
+- **Install (LiveKit plugin):** `pip install "livekit-plugins-synthesia~=1.8"` (or the `uv add` equivalent); Node: `npm install @livekit/agents-plugin-synthesia@<the project's @livekit/agents version>`.
 - **Pipecat:** `pipecat-synthesia` needs Python 3.11+, `pipecat-ai` 1.14 to below 2.0, and a LiveKit project for the avatar's room; see `references/pipecat.md`.
 
 ## Step 1: Discover what the user has
@@ -128,7 +128,7 @@ Then tell the user what you recommend and why, in 2–3 sentences, and proceed d
 
 Works identically for realtime and pipeline agents — the component intercepts `session.output.audio` regardless of what produces it.
 
-1. Install: `uv add "livekit-plugins-synthesia~=1.8"` (or pip equivalent). Raise any `livekit-agents` pin below 1.8.2 first; the plugin requires it. Node: `npm install @livekit/agents-plugin-synthesia@<version>`, with `<version>` exactly the project's `@livekit/agents` version.
+1. Install: `uv add "livekit-plugins-synthesia~=1.8"` (or pip equivalent). Raise any `livekit-agents` pin below 1.8.2 first; the plugin requires it. Node: `npm install @livekit/agents-plugin-synthesia@<version>`, with `<version>` exactly the project's `@livekit/agents` version; if no plugin is published for it, upgrade `@livekit/agents` to one that is, or ask the user.
 2. Add `SYNTHESIA_API_KEY` to the agent's environment (secret manager or `.env` — never hard-code, never in frontend code).
 3. In the entrypoint, after building `AgentSession` and **before** `session.start(...)`:
 

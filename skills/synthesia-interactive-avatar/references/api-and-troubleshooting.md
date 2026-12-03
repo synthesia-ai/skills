@@ -2,6 +2,8 @@
 
 All symbols live in `livekit.plugins.synthesia`.
 
+**Node.js** (`import * as synthesia from '@livekit/agents-plugin-synthesia'`) has the same classes and error types, with camelCase names (`avatarIds`, `joinTimeout`, `swapAvatar()`, `retryAfter`, `requestId`) and every duration in milliseconds (`joinTimeout` defaults to `30000`). `AvatarSession`'s options are an object in its second argument. A bare string for `avatarIds` raises `TypeError`, not `ValueError`. `avatar.sessionId` holds the Synthesia session id once started.
+
 ## `synthesia.AvatarSession`
 
 | Parameter | Type | Default | Description |
@@ -17,7 +19,7 @@ All symbols live in `livekit.plugins.synthesia`.
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `avatar_ids` | `Sequence[str]` | required | One to five gallery ids of avatars available to the workspace. The first is the active avatar; the rest are precomputed so `swap_avatar()` can switch to them. Default avatar: **Kenji**, `7572faa9-15da-400d-8227-ef1ab8932523`. Inaccessible ids raise `SynthesiaError` with `type` `UNKNOWN_AVATAR` at `start()`; a bare string instead of a list raises `ValueError`. |
+| `avatar_ids` | `Sequence[str]` | required | One to five Interactive Avatar ids available to the workspace (Studio → Avatars → `•••` → **Copy Interactive ID**; a plain Studio avatar id is rejected). The first is the active avatar; the rest are precomputed so `swap_avatar()` can switch to them. Default avatar: **Kenji**, `7572faa9-15da-400d-8227-ef1ab8932523`. Inaccessible ids raise `SynthesiaError` with `type` `UNKNOWN_AVATAR` at `start()`; a bare string instead of a list raises `ValueError`. |
 
 ## Methods
 
@@ -75,14 +77,14 @@ For `TIMEOUT`, raise `join_timeout` before retrying — cold starts are the usua
 | --- | --- | --- |
 | `SynthesiaError: a Synthesia API key is required` | No `SYNTHESIA_API_KEY` and no `api_key=`. | Set the env var or pass `api_key=`. |
 | `SynthesiaError: LiveKit url, API key, and API secret are required` | Missing `LIVEKIT_*` at `start()`. | Set the env vars or pass them to `start()`. |
-| `type` `AUTH` | Key invalid/expired or lacking scope. | Confirm the key in the Synthesia developer console. |
+| `type` `AUTH` | Key invalid/expired or lacking scope. | In Studio → Developers → API keys, check the key is active and has the Interactive Avatars (write) scope. |
 | `type` `FEATURE_NOT_IN_PLAN` | Workspace plan lacks Interactive Avatars. | Confirm workspace access with Synthesia support. |
 | `ValueError: avatar_ids must be a list of ids, not a single string` | `AvatarConfig(avatar_ids="<id>")` with a bare string. | Wrap it in a list: `avatar_ids=["<id>"]`. |
 | `SynthesiaError: livekit_url ... is not a ws:// or wss:// URL` | Malformed `LIVEKIT_URL` that can't be normalized to `ws(s)://`. | Use the project's `wss://` URL (`https://` is auto-normalized and fine). |
 | `type` `INVALID_ROOM_TOKEN` at `start()` | Synthesia rejected the room token the plugin minted — malformed or missing the agent attribute. Not a Synthesia-key problem. | Connect the room (local participant needs an identity) before `avatar.start()`; if that's already the case, upgrade the plugin. |
 | `type` `LIVEKIT_CREDENTIALS_REJECTED` at `start()` | LiveKit key/secret don't match the project at `LIVEKIT_URL` — the token mints fine locally, then LiveKit refuses the avatar's join. | Re-run `lk app env --write --destination .env --yes`, or fix `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` to the project `LIVEKIT_URL` points at. The Synthesia key is not the problem. |
-| `type` `INVALID_SESSION_REQUEST` | Backend rejected the session request payload. | Check `avatar_ids` are the raw gallery ids from Synthesia; the exception message and `body` name the offending field. |
-| `type` `UNKNOWN_AVATAR` at `start()` | Avatar id not in the workspace gallery / not on the tier. | Use Kenji's id (the default); otherwise check access with Synthesia support. |
+| `type` `INVALID_SESSION_REQUEST` | Backend rejected the session request payload. | Check `avatar_ids` are Interactive Avatar ids; the exception message and `body` name the offending field. |
+| `type` `UNKNOWN_AVATAR` at `start()` | A plain Studio avatar id, a stock actor-based avatar, or one the workspace can't access. | Use Kenji's id (the default), or the avatar's **Copy Interactive ID** value from Studio. |
 | `type` `UNKNOWN_AVATAR`, `... was not in initial list of avatar_ids`, on `swap_avatar()` | Target id wasn't passed to `AvatarConfig`. | Include every swappable id (max 5) in `avatar_ids` up front; adding one requires a new session. |
 | `SynthesiaError: swap_avatar() requires a started avatar session` | `swap_avatar()` called before `start()` or during/after shutdown. | Only swap while the session is live. |
 | `type` `QUOTA_EXCEEDED` | Session quota exhausted. | Ask Synthesia support about limits. |

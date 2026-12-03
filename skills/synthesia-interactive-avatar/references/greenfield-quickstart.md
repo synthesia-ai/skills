@@ -4,7 +4,7 @@ Use this when the user has **no existing LiveKit Agent** but has (or wants) thei
 
 ## Prerequisites — gather before writing code
 
-1. **Synthesia API key** from a workspace with Interactive Avatar access (from the [Synthesia developer console](https://docs.synthesia.io/reference/synthesia-api-quickstart)). Keys without access are rejected — confirm this exists first.
+1. **Synthesia API key** from a workspace with Interactive Avatar access, with the **Interactive Avatars (write)** scope ([Studio → Developers → API keys](https://docs.synthesia.io/docs/developers)). Other keys, including `Legacy (v2)` Video API keys, are rejected — confirm this exists first.
 2. **LiveKit Cloud project** (free tier works) and the **LiveKit CLI**, which writes `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` into `.env`. If `lk --version` fails, offer to install it: `brew install livekit-cli`, `curl -sSL https://get.livekit.io/cli | bash` (Linux) or `winget install LiveKit.LiveKitCLI`. Self-hosted LiveKit works too, with values set by hand.
 3. **Model provider key(s)**:
    - Default path: an **OpenAI API key** with Realtime access.

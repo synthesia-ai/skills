@@ -55,7 +55,7 @@ return {"url": conn["livekitUrl"], "token": conn["participantToken"]}  # to the 
 - Send `deploymentId` alone. Adding `avatarIds`, `livekitUrl` or `livekitToken` fails with `400 validation_error`.
 - **60-second window.** Both tokens and `joinBy` expire 60 s after the session starts, so start the agent immediately.
 - **One agent per session.** A task in the web server is fine for a demo. In production, hand each `agentToken` to a worker (job queue).
-- `agentToken` never goes to the browser. Put the endpoint behind the app's auth: every call starts a session.
+- `agentToken` never goes to the browser. Put the endpoint behind the app's auth and cap concurrent sessions: every call starts a session, and an open endpoint can use up the workspace's concurrent-session limit.
 
 ## Agent
 

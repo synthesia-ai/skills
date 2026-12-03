@@ -1,6 +1,6 @@
 # Greenfield Quickstart — Synthesia Interactive Avatar
 
-Use this when the user has **no existing LiveKit Agent**. Output: a runnable Python agent with the avatar attached, plus a working frontend to see it in.
+Use this when the user has **no existing LiveKit Agent** but has (or wants) their own LiveKit project. With no LiveKit project, use `references/hosted-room.md` instead. Output: a runnable Python agent with the avatar attached, plus a working frontend to see it in.
 
 ## Prerequisites — gather before writing code
 

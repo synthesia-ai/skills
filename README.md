@@ -6,7 +6,7 @@
 
 | Skill | Description |
 | --- | --- |
-| [synthesia-interactive-avatar](skills/synthesia-interactive-avatar/) | Integrate the Synthesia Interactive Avatar into a LiveKit Agent |
+| [synthesia-interactive-avatar](skills/synthesia-interactive-avatar/) | Add the Synthesia Interactive Avatar to a voice agent, in a room Synthesia hosts or your own LiveKit room |
 
 ## Install
 
